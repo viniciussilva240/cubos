@@ -1,0 +1,339 @@
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #f0f2f5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    font-family: 'Inter', 'Segoe UI', sans-serif;
+    user-select: none;
+  }
+
+  .page-title {
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    color: #888;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .page-author {
+    font-family: 'Inter', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: #1a1a2e;
+    margin-bottom: 0;
+  }
+
+  .scene {
+    width: 280px;
+    height: 280px;
+    perspective: 900px;
+    margin: 40px auto 40px;
+  }
+
+  .cube {
+    width: 280px;
+    height: 280px;
+    position: relative;
+    transform-style: preserve-3d;
+    transform: rotateX(-20deg) rotateY(30deg);
+    cursor: grab;
+  }
+  .cube.dragging {
+    animation: none;
+    cursor: grabbing;
+  }
+
+  @keyframes autoSpin {
+    from { transform: rotateX(-20deg) rotateY(0deg); }
+    to   { transform: rotateX(-20deg) rotateY(360deg); }
+  }
+
+  .face {
+    position: absolute;
+    width: 280px;
+    height: 280px;
+    border: 1px solid rgba(0,0,0,0.08);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    text-decoration: none;
+    transition: border-color 0.2s;
+    overflow: hidden;
+    backface-visibility: hidden;
+  }
+  .face::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0);
+    transition: background 0.2s;
+    z-index: 1;
+  }
+  .face:hover::before {
+    background: rgba(0,0,0,0.08);
+  }
+
+  .face-front  { transform: translateZ(140px); }
+  .face-back   { transform: rotateY(180deg) translateZ(140px); }
+  .face-left   { transform: rotateY(-90deg) translateZ(140px); }
+  .face-right  { transform: rotateY(90deg) translateZ(140px); }
+  .face-top    { transform: rotateX(90deg) translateZ(140px); }
+  .face-bottom { transform: rotateX(-90deg) translateZ(140px); }
+
+  .face-front  { background: #dce8f5; }
+  .face-back   { background: #dde0f5; }
+  .face-left   { background: #f5dce0; }
+  .face-right  { background: #dcf5e0; }
+  .face-top    { background: #f5f0dc; }
+  .face-bottom { background: #e8e8ee; }
+
+  .face-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    position: absolute;
+    inset: 0;
+    opacity: 0.85;
+  }
+
+  .face-content {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 20px;
+    text-align: center;
+    background: rgba(255,255,255,0.75);
+    backdrop-filter: blur(4px);
+    border-radius: 8px;
+  }
+
+  .face-num {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: rgba(0,0,0,0.3);
+    font-family: 'Inter', monospace;
+  }
+  .face-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #1a1a2e;
+    letter-spacing: -0.02em;
+    line-height: 1.3;
+    text-shadow: none;
+  }
+  .face-arrow {
+    font-size: 18px;
+    color: rgba(0,0,0,0.3);
+  }
+
+  /* placeholder grid pattern per face */
+  .ph { position: absolute; inset: 0; }
+  .ph-1 { background: linear-gradient(135deg, #c8dff5 0%, #b0cce8 100%); }
+  .ph-2 { background: linear-gradient(135deg, #cccef5 0%, #b4b6e8 100%); }
+  .ph-3 { background: linear-gradient(135deg, #f5ccd0 0%, #e8b4b8 100%); }
+  .ph-4 { background: linear-gradient(135deg, #ccf5d4 0%, #b4e8bc 100%); }
+  .ph-5 { background: linear-gradient(135deg, #f5eacc 0%, #e8d8b0 100%); }
+  .ph-6 { background: linear-gradient(135deg, #e0e0ea 0%, #d0d0de 100%); }
+
+  .ph::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,0,0,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,0,0,0.04) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+
+  /* name face */
+  .name-face .face-name {
+    font-size: 18px;
+    font-weight: 700;
+    color: #1a1a2e;
+    letter-spacing: -0.03em;
+    text-shadow: none;
+  }
+  .name-face .face-role {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: rgba(0,0,0,0.35);
+    font-family: 'Inter', monospace;
+    text-transform: uppercase;
+  }
+
+  /* hint */
+  .hint {
+    font-size: 11px;
+    color: rgba(0,0,0,0.25);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-family: 'Inter', monospace;
+    margin-bottom: 20px;
+  }
+
+  /* click pulse */
+  @keyframes clickPulse {
+    0%   { box-shadow: inset 0 0 0 2px rgba(255,255,255,0); }
+    40%  { box-shadow: inset 0 0 0 2px rgba(255,255,255,0.4); }
+    100% { box-shadow: inset 0 0 0 2px rgba(255,255,255,0); }
+  }
+  .face.clicked { animation: clickPulse 0.4s ease; }
+</style>
+
+<div style="text-align:center; margin-top: 48px; margin-bottom: 0;">
+  <p class="page-title">desenvolvido por</p>
+  <h1 class="page-author">Vinicius Silva Martins Costa</h1>
+</div>
+
+<div class="scene">
+  <div class="cube" id="cube">
+
+    <!-- FRONT: Boletins -->
+    <a class="face face-front" id="f1"
+       href="https://app.powerbi.com/groups/me/reports/23b13bf3-c467-45ed-b45c-29abcea58202?ctid=71efa34d-a921-4300-9d81-cc6ec9be17a4&pbi_source=linkShare&bookmarkGuid=d69a5722-1f9b-4af5-80d8-d55edece1729"
+       target="_blank">
+      <img class="face-img" src="Boletins.png" alt="Boletins" />
+      <div class="face-content">
+        <span class="face-num">01</span>
+        <span class="face-title">Boletins</span>
+        <span class="face-arrow">↗</span>
+      </div>
+    </a>
+
+    <!-- BACK: Histórico Escolar -->
+    <a class="face face-back" id="f2"
+       href="https://app.powerbi.com/groups/me/reports/412cb6ea-618c-453e-84d0-b1fecf9a9b41?ctid=71efa34d-a921-4300-9d81-cc6ec9be17a4&pbi_source=linkShare"
+       target="_blank">
+      <img class="face-img" src="Historico.png" alt="Histórico Escolar" />
+      <div class="face-content">
+        <span class="face-num">02</span>
+        <span class="face-title">Histórico Escolar</span>
+        <span class="face-arrow">↗</span>
+      </div>
+    </a>
+
+    <!-- LEFT: Simulado ENEM -->
+    <a class="face face-left" id="f3"
+       href="https://app.powerbi.com/links/Bnc3Qf6-af?ctid=71efa34d-a921-4300-9d81-cc6ec9be17a4&pbi_source=linkShare&bookmarkGuid=fd781c69-c470-4676-a273-737f0e44efda"
+       target="_blank">
+      <img class="face-img" src="Enem.png" alt="Simulado do ENEM" />
+      <div class="face-content">
+        <span class="face-num">03</span>
+        <span class="face-title">Simulado do ENEM</span>
+        <span class="face-arrow">↗</span>
+      </div>
+    </a>
+
+    <!-- RIGHT: Clientes Produtos Vendas -->
+    <a class="face face-right" id="f4"
+       href="https://app.powerbi.com/groups/me/reports/68f88675-e105-40ba-ba4b-bc27bddfb867?ctid=71efa34d-a921-4300-9d81-cc6ec9be17a4&pbi_source=linkShare"
+       target="_blank">
+      <img class="face-img" src="Clientes-Produtos-Vendas.png" alt="Clientes, Produtos & Vendas" />
+      <div class="face-content">
+        <span class="face-num">04</span>
+        <span class="face-title">Clientes, Produtos & Vendas</span>
+        <span class="face-arrow">↗</span>
+      </div>
+    </a>
+
+    <!-- TOP: Vendas -->
+    <a class="face face-top" id="f5"
+       href="https://app.powerbi.com/groups/me/reports/adb4eb5d-be0e-46a9-be86-77d87ee70c3a?ctid=71efa34d-a921-4300-9d81-cc6ec9be17a4&pbi_source=linkShare"
+       target="_blank">
+      <img class="face-img" src="Vendas.png" alt="Vendas" />
+      <div class="face-content">
+        <span class="face-num">05</span>
+        <span class="face-title">Vendas</span>
+        <span class="face-arrow">↗</span>
+      </div>
+    </a>
+
+    <!-- BOTTOM: Nome -->
+    <div class="face face-bottom name-face" id="f6">
+      <div class="ph ph-6"></div>
+      <div class="face-content">
+        <span class="face-role">Portfolio</span>
+        <span class="face-name">Vinicius Silva Martins Costa</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<p class="hint">arraste para girar · clique para abrir</p>
+
+<script>
+  const cube = document.getElementById('cube');
+  let isDragging = false;
+  let startX, startY, rotX = -20, rotY = 30;
+  let lastX, lastY;
+
+  function setTransform(rx, ry) {
+    cube.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`;
+  }
+
+  // Mouse
+  cube.addEventListener('mousedown', e => {
+    isDragging = true;
+    cube.classList.add('dragging');
+    startX = e.clientX; startY = e.clientY;
+    lastX = e.clientX; lastY = e.clientY;
+    e.preventDefault();
+  });
+
+  window.addEventListener('mousemove', e => {
+    if (!isDragging) return;
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    rotY += dx * 0.7;
+    rotX -= dy * 0.7;
+    rotX = Math.max(-85, Math.min(85, rotX));
+    setTransform(rotX, rotY);
+    lastX = e.clientX;
+    lastY = e.clientY;
+  });
+
+  window.addEventListener('mouseup', e => {
+    if (!isDragging) return;
+    isDragging = false;
+    cube.classList.remove('dragging');
+  });
+
+  // Touch
+  let touchStartX, touchStartY, touchLastX, touchLastY;
+  cube.addEventListener('touchstart', e => {
+    const t = e.touches[0];
+    touchStartX = t.clientX; touchStartY = t.clientY;
+    touchLastX = t.clientX; touchLastY = t.clientY;
+    e.preventDefault();
+  }, { passive: false });
+
+  cube.addEventListener('touchmove', e => {
+    const t = e.touches[0];
+    const dx = t.clientX - touchLastX;
+    const dy = t.clientY - touchLastY;
+    rotY += dx * 0.7;
+    rotX -= dy * 0.7;
+    rotX = Math.max(-85, Math.min(85, rotX));
+    setTransform(rotX, rotY);
+    touchLastX = t.clientX;
+    touchLastY = t.clientY;
+    e.preventDefault();
+  }, { passive: false });
+</script>
